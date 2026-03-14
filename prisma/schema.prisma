@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String              @id @default(cuid())
+  name         String?
+  email        String              @unique
+  passwordHash String?
+  role         Role                @default(STUDENT)
+  school       String?
+  grade        String?
+  avatarUrl    String?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  sessions     AssessmentSession[]
+  accounts     Account[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  provider          String
+  providerAccountId String
+  accessToken       String?
+  refreshToken      String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model AssessmentSession {
+  id              String    @id @default(cuid())
+  userId          String
+  status          Status    @default(IN_PROGRESS)
+  answers         Json?
+  aiResult        Json?
+  personalityType String?
+  topCareer       String?
+  startedAt       DateTime  @default(now())
+  completedAt     DateTime?
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Question {
+  id       String       @id @default(cuid())
+  section  String
+  text     String
+  type     QuestionType
+  options  Json?
+  order    Int
+  isActive Boolean      @default(true)
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum Status {
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum QuestionType {
+  SINGLE
+  MULTI
+  SCALE
+  RANK
+  TEXT
+}
